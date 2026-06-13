@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lecture 5 - Image Segmentation | Interactive Quiz</title>
+    <style>
+        :root {
+            --bg-primary: #f5f7fa;
+            --bg-secondary: #e8ecf1;
+            --bg-card: #ffffff;
+            --bg-hover: #eef2f7;
+            --accent: #2563eb;
+            --accent-glow: rgba(37, 99, 235, 0.15);
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --correct: #16a34a;
+            --correct-bg: rgba(22, 163, 74, 0.1);
+            --wrong: #dc2626;
+            --wrong-bg: rgba(220, 38, 38, 0.1);
+            --border: #d1d5db;
+            --quote-bg: rgba(37, 99, 235, 0.06);
+            --quote-border: rgba(37, 99, 235, 0.3);
+            --challenge-bg: #fffbeb;
+            --challenge-border: #f59e0b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            min-height: 100vh;
+        }
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 2px solid var(--accent);
+            padding: 25px 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .header h1 {
+            color: var(--accent);
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+        .score-board {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .score-item {
+            background: var(--bg-card);
+            padding: 8px 20px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            font-size: 0.9rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .score-item span {
+            color: var(--accent);
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+        .slide-section {
+            margin-bottom: 50px;
+            animation: fadeIn 0.6s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-header {
+            background: var(--bg-secondary);
+            border-left: 4px solid var(--accent);
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            border-radius: 0 10px 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .slide-header .slide-number {
+            background: var(--accent);
+            color: white;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+        .slide-header .slide-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .question-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 18px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .question-card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+        .question-card.challenge {
+            background: var(--challenge-bg);
+            border-color: var(--challenge-border);
+            border-width: 2px;
+        }
+        .question-card.challenge:hover {
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.15);
+        }
+        .question-number {
+            color: var(--accent);
+            font-weight: bold;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .question-card.challenge .question-number {
+            color: #d97706;
+        }
+        .question-text {
+            font-size: 1.05rem;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 18px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.97rem;
+            color: var(--text-primary);
+        }
+        .option:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent);
+        }
+        .option.disabled {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+        .option.correct {
+            background: var(--correct-bg);
+            border-color: var(--correct);
+            color: var(--correct);
+            opacity: 1;
+            font-weight: 600;
+        }
+        .option.wrong {
+            background: var(--wrong-bg);
+            border-color: var(--wrong);
+            color: var(--wrong);
+            opacity: 1;
+        }
+        .explanation {
+            margin-top: 15px;
+            padding: 18px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            line-height: 1.7;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; max-height: 0; }
+            to { opacity: 1; max-height: 800px; }
+        }
+        .explanation.correct-exp {
+            background: var(--correct-bg);
+            border-left: 3px solid var(--correct);
+            color: #14532d;
+        }
+        .explanation.wrong-exp {
+            background: var(--wrong-bg);
+            border-left: 3px solid var(--wrong);
+            color: #7f1d1d;
+        }
+        .explanation strong {
+            color: var(--text-primary);
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+        .lecture-quote {
+            background: var(--quote-bg);
+            border-left: 3px solid var(--quote-border);
+            padding: 12px 16px;
+            margin: 10px 0;
+            border-radius: 0 6px 6px 0;
+            font-style: italic;
+            color: var(--accent);
+        }
+        .section-divider {
+            text-align: center;
+            margin: 30px 0;
+            padding: 15px;
+            background: var(--challenge-bg);
+            border: 2px dashed var(--challenge-border);
+            border-radius: 10px;
+            color: #92400e;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: var(--accent);
+            transition: width 0.3s ease;
+            z-index: 200;
+        }
+        .finish-btn {
+            display: block;
+            width: 100%;
+            max-width: 300px;
+            margin: 40px auto;
+            padding: 15px 30px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+        }
+        .finish-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(37,99,235,0.3);
+        }
+        .result-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 300;
+            justify-content: center;
+            align-items: center;
+        }
+        .result-content {
+            background: var(--bg-card);
+            border: 2px solid var(--accent);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            max-width: 450px;
+            width: 90%;
+            animation: popIn 0.4s ease;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+        @keyframes popIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .result-content h2 {
+            color: var(--accent);
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+        .result-content .final-score {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--text-primary);
+            margin: 20px 0;
+        }
+        .result-content .message {
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+        }
+        .restart-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+        }
+        @media (max-width: 600px) {
+            .header h1 { font-size: 1.3rem; }
+            .slide-header .slide-title { font-size: 1rem; }
+            .question-text { font-size: 0.95rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="header">
+        <h1>🎓 Lecture 5: Image Segmentation</h1>
+        <p>Interactive Quiz | Dr. Manar M. Abdelmaksoud | Mechatronics 2026</p>
+        <div class="score-board">
+            <div class="score-item">Answered: <span id="answered">0</span></div>
+            <div class="score-item">Correct: <span id="correct">0</span></div>
+            <div class="score-item">Total: <span id="total">87</span></div>
+        </div>
+    </div>
+    <div class="container" id="quizContainer">
+
+        <!-- SLIDE 3-4: Introduction -->
+        <div class="slide-section">
+            <div class="slide-header">
+                <span class="slide-number">SLIDE 3-4</span>
+                <span class="slide-title">Introduction to Image Segmentation</span>
+            </div>
+            <div class="question-card" data-q="1">
+                <div class="question-number">Question 1</div>
+                <div class="question-text">Image segmentation is defined as the process of:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Placing bounding boxes around detected objects</div>
+                    <div class="option" data-ans="1">Classifying the whole image into one category</div>
+                    <div class="option" data-ans="2">Detecting objects by drawing their exact outlines</div>
+                    <div class="option" data-ans="3">Finding the exact location of one main object</div>
+                </div>
+                <div class="explanation" data-correct="2">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"<b>Slide</b> 3: Generally, <b>Image segmentation</b> is the process of detecting objects within an image by drawing its outline"</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="2">
+                <div class="question-number">Question 2</div>
+                <div class="question-text">Which shows the correct progression from simplest to most complex?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Detection then Localization then Classification then Segmentation</div>
+                    <div class="option" data-ans="1">Classification then Localization then Detection then Segmentation</div>
+                    <div class="option" data-ans="2">Localization then Classification then Detection then Segmentation</div>
+                    <div class="option" data-ans="3">Segmentation then Detection then Localization then Classification</div>
+                </div>
+                <div class="explanation" data-correct="1">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 3 "Remember": 1) <b>Classification</b> (label "CAT"), 2) <b>Localization</b> (one box), 3) <b>Detection</b> (multiple boxes), 4) <b>Segmentation</b> (polygon outlines).</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="3">
+                <div class="question-number">Question 3</div>
+                <div class="question-text">What does segmentation do that detection does NOT do?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">It classifies the entire image into one category</div>
+                    <div class="option" data-ans="1">It uses rectangular bounding boxes to locate objects</div>
+                    <div class="option" data-ans="2">It draws a precise polygon outline around each object</div>
+                    <div class="option" data-ans="3">It identifies only one single object per image</div>
+                </div>
+                <div class="explanation" data-correct="2">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 3: <b>Segmentation</b> is "detecting objects within an image by drawing its outline." <b>Detection</b> uses <b>bounding boxes</b>; <b>segmentation</b> uses <b>polygon</b> outlines.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="4">
+                <div class="question-number">Question 4</div>
+                <div class="question-text">In the segmentation example, the cat and dog are separated by:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Simple text labels placed above each object</div>
+                    <div class="option" data-ans="1">Bounding boxes drawn with different color borders</div>
+                    <div class="option" data-ans="2">Polygon outlines that are filled with solid colors</div>
+                    <div class="option" data-ans="3">Grayscale intensity values across the image</div>
+                </div>
+                <div class="explanation" data-correct="2">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 4: cat is solid red and dog is solid purple — <b>polygon</b> masks. <b>Slide</b> 3: "drawing its outline."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="5">
+                <div class="question-number">Question 5</div>
+                <div class="question-text">The fourth image in "Remember" shows segmentation because it:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Labels the image as CAT DOG DUCK only</div>
+                    <div class="option" data-ans="1">Draws bounding boxes around multiple detected objects</div>
+                    <div class="option" data-ans="2">Outlines each object with a polygon and adds labels</div>
+                    <div class="option" data-ans="3">Detects the center points of all objects</div>
+                </div>
+                <div class="explanation" data-correct="2">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 3: fourth image shows colored <b>polygon</b> outlines around cat (red), dog (blue), duck (green). Label "CAT, DOG, DUCK" also appears under <b>Detection</b> (third image).</div>
+                </div>
+            </div>
+            <div class="section-divider">🔥 CHALLENGE QUESTIONS — Test Your Deep Understanding!</div>
+            <div class="question-card challenge" data-q="6">
+                <div class="question-number">🔥 Challenge Question 6</div>
+                <div class="question-text">🔥 CHALLENGE: A system outputs only "DOG" for an image with no spatial data. What task is this?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Localization finding where the dog is located</div>
+                    <div class="option" data-ans="1">Classification assigning one label to the whole image</div>
+                    <div class="option" data-ans="2">Detection detecting the dog in the scene</div>
+                    <div class="option" data-ans="3">Segmentation understanding the main object only</div>
+                </div>
+                <div class="explanation" data-correct="1">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 3 first image: only label "CAT" with no box or outline = <b>Classification</b>. <b>Localization</b> needs a box, <b>Detection</b> needs multiple boxes, <b>Segmentation</b> needs outlines.</div>
+                </div>
+            </div>
+            <div class="question-card challenge" data-q="7">
+                <div class="question-number">🔥 Challenge Question 7</div>
+                <div class="question-text">🔥 CHALLENGE: A system draws one rectangle around one cat. What is the NEXT complex task?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Segmentation drawing the exact outline of the cat</div>
+                    <div class="option" data-ans="1">Classification outputting only the label text</div>
+                    <div class="option" data-ans="2">Detection drawing multiple rectangles for many objects</div>
+                    <div class="option" data-ans="3">Tracking following the cat across video frames</div>
+                </div>
+                <div class="explanation" data-correct="2">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 3 progression: <b>Classification</b> → <b>Localization</b> (one box) → <b>Detection</b> (multiple boxes) → <b>Segmentation</b> (polygon). One rectangle = <b>Localization</b>, next is <b>Detection</b>.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: Things vs Stuff -->
+        <div class="slide-section">
+            <div class="slide-header">
+                <span class="slide-number">SLIDE 5</span>
+                <span class="slide-title">Image Objects: Things vs Stuff</span>
+            </div>
+            <div class="question-card" data-q="8">
+                <div class="question-number">Question 8</div>
+                <div class="question-text">Which of the following is an example of "Things"?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Sea which is an uncountable background region</div>
+                    <div class="option" data-ans="1">Sky which is an uncountable background region</div>
+                    <div class="option" data-ans="2">Background which is an uncountable region</div>
+                    <div class="option" data-ans="3">Cars which are countable discrete objects</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 5: "<b>Things</b>: which is the countable objects in the image, such as cars, people, cats, dogs..."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="9">
+                <div class="question-number">Question 9</div>
+                <div class="question-text">"Stuff" objects are characterized by being:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Countable objects like people cats and dogs</div>
+                    <div class="option" data-ans="1">Objects that always receive unique instance IDs</div>
+                    <div class="option" data-ans="2">Objects that can only be detected not segmented</div>
+                    <div class="option" data-ans="3">Uncountable regions like background sky and sea</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 5: "<b>Stuff</b>: which is the uncountable objects in the image, such as background, sky, sea..."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="10">
+                <div class="question-number">Question 10</div>
+                <div class="question-text">In the cat image example, sky trees and grass are:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Binary masks which are a representation format</div>
+                    <div class="option" data-ans="1">Segmentation maps which are the network output</div>
+                    <div class="option" data-ans="2">Things because they are countable discrete objects</div>
+                    <div class="option" data-ans="3">Stuff because they are uncountable background regions</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 5: Sky, Trees, Grass are labeled as background regions. "<b>Stuff</b>" = uncountable (background, sky, sea). The Cat is the only <b>Thing</b>.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="11">
+                <div class="question-number">Question 11</div>
+                <div class="question-text">Which category includes cars people cats and dogs?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Stuff only because they are all background items</div>
+                    <div class="option" data-ans="1">Both Things and Stuff as they overlap in classes</div>
+                    <div class="option" data-ans="2">Neither Things nor Stuff they are a third category</div>
+                    <div class="option" data-ans="3">Things only because they are all countable objects</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 5: "<b>Things</b>: which is the countable objects in the image, such as cars, people, cats, dogs..." All are explicitly listed under <b>Things</b>.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="12">
+                <div class="question-number">Question 12</div>
+                <div class="question-text">The Things/Stuff classification is important because:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">It determines the color used in the segmentation mask</div>
+                    <div class="option" data-ans="1">Only Things can be detected by the YOLO model</div>
+                    <div class="option" data-ans="2">Stuff objects are always completely ignored here</div>
+                    <div class="option" data-ans="3">Different segmentation methods handle them differently in practice</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 5: "Depending on the nature of objects, several <b>segmentation</b> methods have been [developed]." <b>Semantic</b> handles both, <b>Instance</b> only <b>Things</b>, <b>Panoptic</b> both with IDs.</div>
+                </div>
+            </div>
+            <div class="section-divider">🔥 CHALLENGE QUESTIONS — Test Your Deep Understanding!</div>
+            <div class="question-card challenge" data-q="13">
+                <div class="question-number">🔥 Challenge Question 13</div>
+                <div class="question-text">🔥 CHALLENGE: Scene has 3 cars 1 pedestrian road and sky. How many Things and Stuff?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">3 Things and 3 Stuff in the scene</div>
+                    <div class="option" data-ans="1">5 Things and 1 Stuff in the scene</div>
+                    <div class="option" data-ans="2">2 Things and 4 Stuff in the scene</div>
+                    <div class="option" data-ans="3">4 Things and 2 Stuff in the scene</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 5: <b>Things</b> = countable (cars, people). <b>Stuff</b> = uncountable (background, sky, sea, road). 3 cars + 1 pedestrian = 4 <b>Things</b>. Road + sky = 2 <b>Stuff</b>.</div>
+                </div>
+            </div>
+            <div class="question-card challenge" data-q="14">
+                <div class="question-number">🔥 Challenge Question 14</div>
+                <div class="question-text">🔥 CHALLENGE: Instance Segmentation on 2 dogs 1 cat grass and sky. What appears?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">All five objects appear with unique IDs</div>
+                    <div class="option" data-ans="1">Only grass and sky appear as easier regions</div>
+                    <div class="option" data-ans="2">Nothing appears because five objects are needed</div>
+                    <div class="option" data-ans="3">Only dogs and cat appear grass sky black</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 8: <b>Instance segmentation</b> "generates segments for '<b>things</b>' objects only and ignores the '<b>stuff</b>' objects." Dogs/cats = <b>Things</b>; grass/sky = <b>Stuff</b>.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 6-10: Segmentation Methods -->
+        <div class="slide-section">
+            <div class="slide-header">
+                <span class="slide-number">SLIDE 6-10</span>
+                <span class="slide-title">Segmentation Methods ⭐</span>
+            </div>
+            <div class="question-card" data-q="15">
+                <div class="question-number">Question 15</div>
+                <div class="question-text">How many main segmentation methods are presented?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Two methods Semantic and Instance only</div>
+                    <div class="option" data-ans="1">Four methods including a fourth unnamed one</div>
+                    <div class="option" data-ans="2">Five methods with additional sub-categories</div>
+                    <div class="option" data-ans="3">Three methods Semantic Instance and Panoptic</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 6 tree diagram: <b>Semantic Segmentation</b>, <b>Instance Segmentation</b>, <b>Panoptic Segmentation</b>. <b>Slide</b> 10 summarizes these three.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="16">
+                <div class="question-number">Question 16</div>
+                <div class="question-text">Semantic segmentation generates segments for:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Only things objects ignoring all stuff</div>
+                    <div class="option" data-ans="1">Only stuff objects ignoring all things</div>
+                    <div class="option" data-ans="2">Neither things nor stuff objects at all</div>
+                    <div class="option" data-ans="3">Both things and stuff objects in image</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 7: "It generates segments for '<b>things</b>' and '<b>stuff</b>' objects but all humans are defined with the same label."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="17">
+                <div class="question-number">Question 17</div>
+                <div class="question-text">In semantic segmentation multiple humans in the image:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Each human receives a separate unique instance ID</div>
+                    <div class="option" data-ans="1">Only the first human detected gets segmented</div>
+                    <div class="option" data-ans="2">Are treated as stuff and completely ignored</div>
+                    <div class="option" data-ans="3">All share the same single label without unique IDs</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 7: "all humans are defined with the same label." The output shows all three people in the same pink color.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="18">
+                <div class="question-number">Question 18</div>
+                <div class="question-text">Instance segmentation deals with which objects?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Both things and stuff objects equally</div>
+                    <div class="option" data-ans="1">Only stuff objects ignoring all things</div>
+                    <div class="option" data-ans="2">Background regions exclusively in the output</div>
+                    <div class="option" data-ans="3">Only things objects ignoring all stuff</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 8: "It generates segments for '<b>things</b>' objects only and ignores the '<b>stuff</b>' objects." Output shows people and kite on black background.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="19">
+                <div class="question-number">Question 19</div>
+                <div class="question-text">Instance segmentation differentiates same-class objects by:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Using different colors for stuff regions</div>
+                    <div class="option" data-ans="1">Classifying every single pixel independently</div>
+                    <div class="option" data-ans="2">Using binary masks as only identifier</div>
+                    <div class="option" data-ans="3">Giving each object unique instance ID</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 8: "Each human (instance) is defined with a unique ID." Labels: Human.1, Human.2, Human.3, Kite.1.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="20">
+                <div class="question-number">Question 20</div>
+                <div class="question-text">Panoptic segmentation combines features of:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Only semantic segmentation without instance IDs</div>
+                    <div class="option" data-ans="1">Only instance segmentation without stuff regions</div>
+                    <div class="option" data-ans="2">Basic CNN and U-Net architecture designs</div>
+                    <div class="option" data-ans="3">Both semantic and instance segmentation methods</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 10: "It combines both <b>semantic</b> and <b>instance</b> <b>segmentation</b>." Output: humans have unique colors (<b>Instance</b>) AND sky/sea/sand are colored (<b>Semantic</b>).</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="21">
+                <div class="question-number">Question 21</div>
+                <div class="question-text">Which method classifies EACH pixel to a predefined category?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Only Instance Segmentation exclusively</div>
+                    <div class="option" data-ans="1">Only the Basic CNN Classifier architecture</div>
+                    <div class="option" data-ans="2">Only the Encoder-Decoder architecture</div>
+                    <div class="option" data-ans="3">Semantic and Panoptic Segmentation together</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 10: <b>Semantic</b> and <b>Panoptic</b> both "classifies EACH pixel in the image." <b>Instance</b> only "classifies certain parts of the image" (<b>Things</b> only).</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="22">
+                <div class="question-number">Question 22</div>
+                <div class="question-text">Which method CANNOT differentiate objects in the same class?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Instance Segmentation which gives unique IDs</div>
+                    <div class="option" data-ans="1">Panoptic Segmentation which also gives unique IDs</div>
+                    <div class="option" data-ans="2">U-Net Architecture which is a network design</div>
+                    <div class="option" data-ans="3">Semantic Segmentation which uses one shared label</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 10: <b>Semantic</b> "can't differentiate between different objects within the same class." <b>Slide</b> 7: all three humans are same pink color.</div>
+                </div>
+            </div>
+            <div class="section-divider">🔥 CHALLENGE QUESTIONS — Test Your Deep Understanding!</div>
+            <div class="question-card challenge" data-q="23">
+                <div class="question-number">🔥 Challenge Question 23</div>
+                <div class="question-text">🔥 CHALLENGE: Surveillance needs to count pedestrians AND segment road buildings sky. Which method?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Instance also segmenting road automatically here</div>
+                    <div class="option" data-ans="1">Semantic counting pedestrians by unique labels</div>
+                    <div class="option" data-ans="2">Basic CNN processing at full resolution</div>
+                    <div class="option" data-ans="3">Panoptic giving IDs to pedestrians segmenting Stuff</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 10: <b>Panoptic</b> "combines both <b>semantic</b> and <b>instance</b> <b>segmentation</b>" — unique IDs for <b>Things</b> (pedestrians) + segments <b>Stuff</b> (road, buildings, sky).</div>
+                </div>
+            </div>
+            <div class="question-card challenge" data-q="24">
+                <div class="question-number">🔥 Challenge Question 24</div>
+                <div class="question-text">🔥 CHALLENGE: Five cars are same blue parking is green sky is yellow. No unique IDs. Which method?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Instance Segmentation failing to assign unique IDs</div>
+                    <div class="option" data-ans="1">Panoptic Segmentation forgetting to add instance IDs</div>
+                    <div class="option" data-ans="2">U-Net where skip connections merged all cars</div>
+                    <div class="option" data-ans="3">Semantic Segmentation sharing labels within the same class</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 7: <b>Semantic</b> gives same label to all objects of same class (all humans same pink). All cars = same blue (same label), parking = green (<b>Stuff</b>), sky = yellow (<b>Stuff</b>).</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 11-16: Network Architecture & Maps -->
+        <div class="slide-section">
+            <div class="slide-header">
+                <span class="slide-number">SLIDE 11-16</span>
+                <span class="slide-title">Segmentation Network Architecture & Maps</span>
+            </div>
+            <div class="question-card" data-q="25">
+                <div class="question-number">Question 25</div>
+                <div class="question-text">The input image for a segmentation network is:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">W by H by 1 for grayscale input</div>
+                    <div class="option" data-ans="1">W by H by 4 for RGBA with alpha</div>
+                    <div class="option" data-ans="2">1 by 1 by 3 for a single pixel</div>
+                    <div class="option" data-ans="3">W by H by 3 for RGB color channels</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 12: input labeled "<b>W×H×3</b> 'for <b>RGB</b>'" = Width × Height × 3 channels (Red, Green, Blue).</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="26">
+                <div class="question-number">Question 26</div>
+                <div class="question-text">The network output segmentation map has dimensions:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">W by H by 3 for RGB color output</div>
+                    <div class="option" data-ans="1">1 by 1 by W for a flattened vector</div>
+                    <div class="option" data-ans="2">H by W by 3 for three-channel labels</div>
+                    <div class="option" data-ans="3">W by H by 1 for class labels per pixel</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 12: output labeled "<b>W×H×1</b>" = "Network Output: <b>Segmentation Map</b>". Single channel holds class label for each pixel.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="27">
+                <div class="question-number">Question 27</div>
+                <div class="question-text">The segmentation network architecture is:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Pure fully connected layers at the final stage</div>
+                    <div class="option" data-ans="1">Only pooling layers without any convolutions</div>
+                    <div class="option" data-ans="2">A single convolution layer for simplicity</div>
+                    <div class="option" data-ans="3">Pure convolution layers without FC at the end</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 12: "the network architecture is a pure <b>convolution</b> layers without <b>FC</b> at the end." <b>FC</b> layers would destroy spatial structure.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="28">
+                <div class="question-number">Question 28</div>
+                <div class="question-text">The segmentation map is defined as:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Array with different dimensions than input</div>
+                    <div class="option" data-ans="1">Separate binary file stored on disk</div>
+                    <div class="option" data-ans="2">1D vector of class probability scores</div>
+                    <div class="option" data-ans="3">Array with same width and height as input</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 13: "<b>Segmentation map</b> is an array with the same width and height of the input image. The value of each pixels determines the class."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="29">
+                <div class="question-number">Question 29</div>
+                <div class="question-text">For five detected classes segmentation map values are:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Integer values from 0 to 4 for each class</div>
+                    <div class="option" data-ans="1">Grayscale values from 0 to 255 per pixel</div>
+                    <div class="option" data-ans="2">Normalized values from minus 1 to 1 per pixel</div>
+                    <div class="option" data-ans="3">Integer values from 1 to 5 for each class</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 13: "If we detect five classes in the image, the pixels of the <b>segmentation map</b> will take values from 1 to 5."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="30">
+                <div class="question-number">Question 30</div>
+                <div class="question-text">Binary masks are created from the segmentation map by:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Combining all classes into one single mask</div>
+                    <div class="option" data-ans="1">Removing all background pixels from image</div>
+                    <div class="option" data-ans="2">Increasing the image resolution by twofold</div>
+                    <div class="option" data-ans="3">Converting into multiple masks one per class</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 14: "The <b>segmentation map</b> can be converted into multiple <b>binary masks</b>. Each <b>binary mask</b> corresponds to a specific class."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="31">
+                <div class="question-number">Question 31</div>
+                <div class="question-text">In a binary mask pixels of that class are set to:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">0 for class pixels and 1 for all others</div>
+                    <div class="option" data-ans="1">255 for class pixels and 0 for all others</div>
+                    <div class="option" data-ans="2">Minus 1 for class pixels and 0 for others</div>
+                    <div class="option" data-ans="3">1 for class pixels and 0 for all others</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 14: "The pixel values in each <b>binary mask</b> are set to 1 for pixels that belong to the mask's class, and 0 otherwise."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="32">
+                <div class="question-number">Question 32</div>
+                <div class="question-text">Binary masks can be used to perform what operation?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Increase image resolution significantly here</div>
+                    <div class="option" data-ans="1">Train only encoder part of network</div>
+                    <div class="option" data-ans="2">Remove all skip connections from model</div>
+                    <div class="option" data-ans="3">Separate specific class from the image</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 14: "The <b>binary mask</b> can be used to separate certain class from the image." <b>Slide</b> 16: Person mask × Original = isolated person.</div>
+                </div>
+            </div>
+            <div class="section-divider">🔥 CHALLENGE QUESTIONS — Test Your Deep Understanding!</div>
+            <div class="question-card challenge" data-q="33">
+                <div class="question-number">🔥 Challenge Question 33</div>
+                <div class="question-text">🔥 CHALLENGE: Output is 512 by 512 by 1 with values 1 to 8. Input was 512 by 512 by 3. What does value 7 mean?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Pixel has 7 percent probability of foreground</div>
+                    <div class="option" data-ans="1">Pixel is 7th most important feature found</div>
+                    <div class="option" data-ans="2">Pixel needed 7 convolution operations in total</div>
+                    <div class="option" data-ans="3">Pixel belongs to class 7 of 8 categories</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 13: "The value of each pixels determines the class of that pixel." 8 classes = values 1-8, so 7 = class 7. Not probability or feature importance.</div>
+                </div>
+            </div>
+            <div class="question-card challenge" data-q="34">
+                <div class="question-number">🔥 Challenge Question 34</div>
+                <div class="question-text">🔥 CHALLENGE: Map has 1 Person 2 Car 3 Road 4 Sky. Show ONLY cars black out rest. How?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Change all values to 0 except those equal 1</div>
+                    <div class="option" data-ans="1">Apply threshold of 128 to isolate bright regions</div>
+                    <div class="option" data-ans="2">Use transpose convolution to upscale car regions only</div>
+                    <div class="option" data-ans="3">Create binary mask for class 2 multiply by image</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 14-16: "The <b>binary mask</b> can be used to separate certain class from the image." Car mask = 1 for cars, 0 elsewhere, then multiply by original image.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 17-31: Segmentation Architectures ⭐ (Expanded) -->
+        <div class="slide-section">
+            <div class="slide-header">
+                <span class="slide-number">SLIDE 17-31</span>
+                <span class="slide-title">Segmentation Architectures ⭐</span>
+            </div>
+            <div class="question-card" data-q="35">
+                <div class="question-number">Question 35</div>
+                <div class="question-text">How many segmentation architectures are covered?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Two architectures without the U-Net design</div>
+                    <div class="option" data-ans="1">Four architectures with an additional unnamed one</div>
+                    <div class="option" data-ans="2">Five architectures including all sub-variants</div>
+                    <div class="option" data-ans="3">Three architectures Basic CNN Encoder-Decoder U-Net</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slides</b> 17, 20, 29: three branches under "<b>Segmentation AI Network</b>": <b>Basic CNN</b>, <b>Encoder-Decoder</b>, <b>U-Net</b>.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="36">
+                <div class="question-number">Question 36</div>
+                <div class="question-text">The Basic CNN Classifier for segmentation has:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Many pooling layers for faster computation</div>
+                    <div class="option" data-ans="1">Only fully connected layers at the output</div>
+                    <div class="option" data-ans="2">Skip connections between encoder and decoder</div>
+                    <div class="option" data-ans="3">No pooling layers to preserve image dimensions</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 19: "There is no <b>pooling layers</b>, as we need the output to be same size as input." Diagram labeled "No Pooling."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="37">
+                <div class="question-number">Question 37</div>
+                <div class="question-text">Why does Basic CNN have high computational cost?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">It uses an excessive number of filter kernels</div>
+                    <div class="option" data-ans="1">It has too many pooling layers in the path</div>
+                    <div class="option" data-ans="2">It uses binary masks directly as network input</div>
+                    <div class="option" data-ans="3">It processes the image at full original size always</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 19: "this architecture has <b>high computational cost</b> as it process the image with its <b>original size</b> through the whole network."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="38">
+                <div class="question-number">Question 38</div>
+                <div class="question-text">In Encoder-Decoder the Encoder does what?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Increases image size gradually over layers</div>
+                    <div class="option" data-ans="1">Only uses transpose convolution operations</div>
+                    <div class="option" data-ans="2">Has no learnable parameters in path</div>
+                    <div class="option" data-ans="3">Reduces image size using conv pooling layers</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 21: "We first process the image through a normal <b>CNN</b> network, with <b>conv.</b> and <b>pooling layers</b>. This part... is called '<b>Encoder</b>', where the <b>image size</b> is reduced gradually."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="39">
+                <div class="question-number">Question 39</div>
+                <div class="question-text">The Decoder in Encoder-Decoder is used to:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Reduce the image size even further down</div>
+                    <div class="option" data-ans="1">Create binary masks from the raw input</div>
+                    <div class="option" data-ans="2">Remove the background from the scene</div>
+                    <div class="option" data-ans="3">Enlarge the image back to original dimensions</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 21: "a <b>decoder</b> is used to enlarge the size of image." <b>Slide</b> 22: "<b>Up-sampling</b> '<b>Decoder</b>'" returns output to <b>W×H×1</b>.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="40">
+                <div class="question-number">Question 40</div>
+                <div class="question-text">Up-sampling is sometimes called:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Max pooling which reduces spatial dimensions</div>
+                    <div class="option" data-ans="1">Skip connection transferring feature maps</div>
+                    <div class="option" data-ans="2">Down-sampling reducing the image size</div>
+                    <div class="option" data-ans="3">Un-pooling reversing the pooling operation</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 23: "The <b>up-sampling</b> process is sometimes called <b>un-pooling</b>. As it reverse the concept of <b>pooling</b> operation."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="41">
+                <div class="question-number">Question 41</div>
+                <div class="question-text">The Bed of Nails up-sampling method is:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Slow yet produces very high quality results</div>
+                    <div class="option" data-ans="1">Learnable and improves during model training</div>
+                    <div class="option" data-ans="2">Able to remember exact pixel positions used</div>
+                    <div class="option" data-ans="3">Fast but produces low quality output images</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 24: "computationally very fast... But it produces <b>low quality</b> up-sampled [images]." Values placed sparsely with zeros filling gaps.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="42">
+                <div class="question-number">Question 42</div>
+                <div class="question-text">The Nearest Neighbor up-sampling method:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Produces smooth and high-quality output images</div>
+                    <div class="option" data-ans="1">Uses learnable weights that improve over time</div>
+                    <div class="option" data-ans="2">Is the best quality among traditional methods</div>
+                    <div class="option" data-ans="3">Is fast but creates pixelated blocky images</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 25: "computationally very fast too. But it produces <b>pixelated images</b>." Each value repeated to fill a 2×2 block.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="43">
+                <div class="question-number">Question 43</div>
+                <div class="question-text">Max Un-pooling differs from other methods because it:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Uses average values from the pooling operation</div>
+                    <div class="option" data-ans="1">Has learnable filter weights in its structure</div>
+                    <div class="option" data-ans="2">Only works correctly on binary input images</div>
+                    <div class="option" data-ans="3">Remembers pixel positions from the encoder stage</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 26: "remember the actual positions of pixels from the previous '<b>Encoding</b>' stage." <b>Max Pooling</b> stores max positions; <b>Max Un-pooling</b> places values back.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="44">
+                <div class="question-number">Question 44</div>
+                <div class="question-text">Transpose Convolution differs from traditional methods because it:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Is always faster than all other up-sampling methods</div>
+                    <div class="option" data-ans="1">Does not use any filters in its computation</div>
+                    <div class="option" data-ans="2">Only works on grayscale single-channel images</div>
+                    <div class="option" data-ans="3">Has learnable parameters that improve during training</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 27: "All the previous <b>up-sampling</b> methods don't have <b>learnable parameters</b>... Therefore, a <b>learnable</b> method called '<b>transpose convolution</b>' was proposed."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="45">
+                <div class="question-number">Question 45</div>
+                <div class="question-text">The main problem with Encoder-Decoder is:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">The network is too slow to train effectively</div>
+                    <div class="option" data-ans="1">It cannot use standard convolution layers</div>
+                    <div class="option" data-ans="2">It completely lacks an encoder path</div>
+                    <div class="option" data-ans="3">The output segmentation map is pixelated</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 28: "the resulted image '<b>segmentation map</b>' is <b>pixelated</b> (even with <b>transpose conv.</b> method) because of the <b>up-sampling</b> process."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="46">
+                <div class="question-number">Question 46</div>
+                <div class="question-text">U-Net is considered to be:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">A completely different architecture entirely</div>
+                    <div class="option" data-ans="1">A type of basic CNN classifier network</div>
+                    <div class="option" data-ans="2">A pooling-only network without convolutions</div>
+                    <div class="option" data-ans="3">A version of the encoder-decoder architecture</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 30: "<b>U-net</b> is considered as a version of <b>encoder-decoder</b>." Keeps <b>encoder-decoder</b> structure but adds <b>skip connections</b>.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="47">
+                <div class="question-number">Question 47</div>
+                <div class="question-text">Skip connections in U-Net perform what function?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Transfer maps from decoder back to encoder</div>
+                    <div class="option" data-ans="1">Remove spatial details to reduce compute cost</div>
+                    <div class="option" data-ans="2">Are used exclusively for pooling operations</div>
+                    <div class="option" data-ans="3">Transfer feature maps from encoder to decoder</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 30: "<b>Skip connections</b> are pathways that transfer and concatenate <b>feature maps</b> from the <b>encoder</b> to the corresponding layers in <b>decoder</b>."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="48">
+                <div class="question-number">Question 48</div>
+                <div class="question-text">The purpose of skip connections in U-Net is to:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Reduce the overall computational cost greatly</div>
+                    <div class="option" data-ans="1">Increase the total number of pooling layers</div>
+                    <div class="option" data-ans="2">Remove the need for any up-sampling steps</div>
+                    <div class="option" data-ans="3">Give the decoder direct access to fine details</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 30: "allowing the <b>decoder</b> to directly access <b>fine spatial details</b> from the <b>encoder</b>." Solves <b>pixelation</b> by providing high-res <b>features</b> lost during down-sampling.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="49">
+                <div class="question-number">Question 49</div>
+                <div class="question-text">U-Net is described architecturally as:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Asymmetric with different left and right sides</div>
+                    <div class="option" data-ans="1">Having only a decoder path without encoder</div>
+                    <div class="option" data-ans="2">Having no convolution layers in its structure</div>
+                    <div class="option" data-ans="3">Symmetric with same encoder and decoder design</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 30: "It is a <b>symmetric network</b>, that has same <b>architecture</b> for both <b>encoder</b> and <b>decoder</b>." 64→128→256→512→1024 left, 1024→512→256→128→64 right.</div>
+                </div>
+            </div>
+
+            <!-- NEW QUESTIONS: Encoder-Decoder Architecture Details -->
+            <div class="question-card" data-q="50">
+                <div class="question-number">Question 50</div>
+                <div class="question-text">The Encoder-Decoder architecture was primarily proposed to solve which problem of the Basic CNN?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">The inability of Basic CNN to use standard convolution layers properly</div>
+                    <div class="option" data-ans="1">The lack of fully connected layers at the final output stage</div>
+                    <div class="option" data-ans="2">The excessive training speed that prevents proper learning convergence</div>
+                    <div class="option" data-ans="3">The high computational cost of processing full-resolution images throughout</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"To solve the problem of <b>computational cost</b> of the previous <b>architecture</b>, another approach is used."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="51">
+                <div class="question-number">Question 51</div>
+                <div class="question-text">In the Encoder path of the architecture, what happens to the image size and channel count?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">The image size increases while the number of channels decreases gradually</div>
+                    <div class="option" data-ans="1">Both the image size and the channel count remain constant throughout</div>
+                    <div class="option" data-ans="2">Both the image size and the channel count decrease together in the path</div>
+                    <div class="option" data-ans="3">The image size decreases while the number of channels increases gradually</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"The <b>size of image</b> decrease and the <b>number of channels</b> increase"</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="52">
+                <div class="question-number">Question 52</div>
+                <div class="question-text">In the Decoder path of the architecture, what happens to the image size and channel count?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">The image size decreases while the number of channels increases gradually</div>
+                    <div class="option" data-ans="1">Both the image size and the channel count remain constant throughout</div>
+                    <div class="option" data-ans="2">Both the image size and channels increase together in the decoder</div>
+                    <div class="option" data-ans="3">The image size increases while the number of channels decreases gradually</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"The <b>size of image</b> increase and the <b>number of channels</b> decrease"</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="53">
+                <div class="question-number">Question 53</div>
+                <div class="question-text">What is the standard input dimension shown in the Encoder-Decoder diagram?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">W by H by 1 representing a single grayscale channel</div>
+                    <div class="option" data-ans="1">W by H by 4 representing RGBA with alpha transparency</div>
+                    <div class="option" data-ans="2">One by one by three representing a single pixel batch</div>
+                    <div class="option" data-ans="3">W by H by 3 representing the RGB color image input</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>WxHx3</b> for <b>RGB</b></div>
+                </div>
+            </div>
+            <div class="question-card" data-q="54">
+                <div class="question-number">Question 54</div>
+                <div class="question-text">What is the final output dimension produced by the Decoder in the standard diagram?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">W by H by 3 representing the reconstructed RGB color image</div>
+                    <div class="option" data-ans="1">W by H by 4 representing four different class probabilities</div>
+                    <div class="option" data-ans="2">One by one by one representing a single classification label</div>
+                    <div class="option" data-ans="3">W by H by 1 representing the final segmentation map output</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>WxHx1</b> = Network Output: <b>Segmentation Map</b></div>
+                </div>
+            </div>
+            <div class="question-card" data-q="55">
+                <div class="question-number">Question 55</div>
+                <div class="question-text">The up-sampling process is sometimes called un-pooling because it fundamentally:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Increases the number of convolution filters in the network</div>
+                    <div class="option" data-ans="1">Adds more fully connected layers to the decoder path</div>
+                    <div class="option" data-ans="2">Removes all skip connections from the encoder stage</div>
+                    <div class="option" data-ans="3">Reverses the concept of the pooling operation directly</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"The <b>up-sampling</b> process is sometimes called <b>un-pooling</b>. As it reverse the concept of <b>pooling</b> operation."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="56">
+                <div class="question-number">Question 56</div>
+                <div class="question-text">When increasing image size from two by two to four by four during up-sampling, the core challenge is:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Reducing the number of feature channels by half exactly</div>
+                    <div class="option" data-ans="1">Applying convolution filters repeatedly on each pixel</div>
+                    <div class="option" data-ans="2">Removing the encoder path completely from the network</div>
+                    <div class="option" data-ans="3">Determining how to fill the empty cells in the output matrix</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"For example, to increase the image from <b>2x2</b> to <b>4x4</b>, how can we fill the output matrix?"</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="57">
+                <div class="question-number">Question 57</div>
+                <div class="question-text">The Bed of Nails up-sampling method is computationally very fast but:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">It requires learnable parameters that update during training</div>
+                    <div class="option" data-ans="1">It remembers exact pixel positions from the encoder stage</div>
+                    <div class="option" data-ans="2">It creates perfectly smooth output without visual artifacts</div>
+                    <div class="option" data-ans="3">It produces low quality up-sampled images with sparse values</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"This method is computationally very fast... But it produces <b>low quality</b> up-sampled images."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="58">
+                <div class="question-number">Question 58</div>
+                <div class="question-text">The Nearest Neighbor up-sampling method produces images that appear:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Smooth and high quality without any visible block artifacts</div>
+                    <div class="option" data-ans="1">Learnable and improving during the network training process</div>
+                    <div class="option" data-ans="2">Exact replicas of the original encoder stage feature maps</div>
+                    <div class="option" data-ans="3">Pixelated because each value repeats in a two by two block</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"This method is computationally very fast too. But it produces <b>pixelated images</b>."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="59">
+                <div class="question-number">Question 59</div>
+                <div class="question-text">Max Un-pooling differs from Bed of Nails and Nearest Neighbor because it can:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Generate new pixel values using learnable filter weights directly</div>
+                    <div class="option" data-ans="1">Produce perfectly smooth images without any blocky artifacts</div>
+                    <div class="option" data-ans="2">Reduce the overall computational cost of the decoder path</div>
+                    <div class="option" data-ans="3">Remember the actual pixel positions from the previous encoding stage</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"There is another traditional technique that can remember the actual positions of pixels from the previous <b>Encoding</b> step."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="60">
+                <div class="question-number">Question 60</div>
+                <div class="question-text">Traditional up-sampling methods such as Bed of Nails and Nearest Neighbor:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Have many learnable parameters that update through backpropagation</div>
+                    <div class="option" data-ans="1">Are always slower than transpose convolution in every configuration</div>
+                    <div class="option" data-ans="2">Can only process binary masks and not continuous feature maps</div>
+                    <div class="option" data-ans="3">Do not have learnable parameters so they cannot improve during training</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"All the previous <b>up-sampling</b> methods don't have <b>learnable parameters</b>, so they will not improve during the <b>training</b> of the <b>neural network</b>."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="61">
+                <div class="question-number">Question 61</div>
+                <div class="question-text">Transpose Convolution finds the values of output cells by:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Repeating the nearest pixel value in a fixed two by two pattern</div>
+                    <div class="option" data-ans="1">Remembering exact positions from the previous encoding stage</div>
+                    <div class="option" data-ans="2">Placing values sparsely with zeros filling the remaining gaps</div>
+                    <div class="option" data-ans="3">Passing a filter of learnable weights over the output array</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"This method passes a filter of <b>learnable weights</b> over the output empty array and find the values of output cells."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="62">
+                <div class="question-number">Question 62</div>
+                <div class="question-text">Even when using Transpose Convolution, the Encoder-Decoder segmentation map remains pixelated because:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">The learnable filters restore all details perfectly without any loss</div>
+                    <div class="option" data-ans="1">The output dimensions remain unchanged from the original input</div>
+                    <div class="option" data-ans="2">Skip connections are missing from the standard architecture</div>
+                    <div class="option" data-ans="3">The image loses some details when the image size is increased by the network</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"However, the resulted image '<b>segmentation map</b>' is <b>pixelated</b> (even with <b>transpose conv.</b> method) because of the <b>up-sampling</b> stage. As the image loose some details when the <b>image size</b> is increased by the network."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="63">
+                <div class="question-number">Question 63</div>
+                <div class="question-text">U-Net is architecturally described as symmetric specifically because:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">It uses completely different designs for the left and right sides</div>
+                    <div class="option" data-ans="1">It has no encoder path and only uses decoder convolution layers</div>
+                    <div class="option" data-ans="2">It replaces all convolution layers with pooling operations only</div>
+                    <div class="option" data-ans="3">It uses the same architecture design for both encoder and decoder</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"It is a <b>symmetric network</b>, that has same <b>architecture</b> for both <b>encoder</b> and <b>decoder</b>."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="64">
+                <div class="question-number">Question 64</div>
+                <div class="question-text">Skip connections in U-Net are pathways that perform what function?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Transfer maps from the decoder back to the corresponding encoder</div>
+                    <div class="option" data-ans="1">Remove intermediate layers to reduce overall computation cost</div>
+                    <div class="option" data-ans="2">Add new pooling layers between the encoder and decoder stages</div>
+                    <div class="option" data-ans="3">Transfer and concatenate feature maps from encoder to decoder layers</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"<b>Skip connections</b> are pathways that transfer and concatenate <b>feature maps</b> from the <b>encoder</b> to the corresponding layers in <b>decoder</b>."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="65">
+                <div class="question-number">Question 65</div>
+                <div class="question-text">Skip connections allow the decoder to directly access what from the encoder?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Random noise patterns from the original input image pixels</div>
+                    <div class="option" data-ans="1">The final classification labels before the network output stage</div>
+                    <div class="option" data-ans="2">Fully connected layer weights from the deepest encoder layer</div>
+                    <div class="option" data-ans="3">Fine spatial details that were lost during the downsampling process</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"These connections 'skip' over <b>intermediate layers</b>, allowing the <b>decoder</b> to directly access <b>fine spatial details</b> from the <b>encoder</b>."</div>
+                </div>
+            </div>
+
+            <div class="section-divider">🔥 CHALLENGE QUESTIONS — Test Your Deep Understanding!</div>
+            <div class="question-card challenge" data-q="66">
+                <div class="question-number">🔥 Challenge Question 66</div>
+                <div class="question-text">🔥 CHALLENGE: Medical images need pixel-perfect tumor boundaries. Basic CNN is slow, Encoder-Decoder is blurry. What to use?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Encoder-Decoder with Max Un-pooling for exact positions</div>
+                    <div class="option" data-ans="1">Basic CNN with more filters for better edge quality</div>
+                    <div class="option" data-ans="2">Encoder-Decoder with Nearest Neighbor for medical use</div>
+                    <div class="option" data-ans="3">U-Net with skip connections for fine detail transfer</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 28: <b>Encoder-Decoder</b> produces <b>pixelated</b> outputs. <b>Slide</b> 30: <b>U-Net</b> "is considered as a version of <b>encoder-decoder</b>" with <b>skip connections</b> that "allow the <b>decoder</b> to directly access <b>fine spatial details</b> from the <b>encoder</b>."</div>
+                </div>
+            </div>
+            <div class="question-card challenge" data-q="67">
+                <div class="question-number">🔥 Challenge Question 67</div>
+                <div class="question-text">🔥 CHALLENGE: Researcher claims Max Un-pooling beats Transpose Convolution because it is faster and remembers positions. What is wrong?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Max Un-pooling is actually slower due to memory overhead of storing positions</div>
+                    <div class="option" data-ans="1">Transpose Convolution remembers positions better because it uses larger filters</div>
+                    <div class="option" data-ans="2">Max Un-pooling only works for binary images making it mostly useless</div>
+                    <div class="option" data-ans="3">Max Un-pooling has no learnable parameters so it cannot improve during training</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 27: "All the previous <b>up-sampling</b> methods don't have <b>learnable parameters</b>, so they will not improve during the <b>training</b>... Therefore, a <b>learnable</b> method called '<b>transpose convolution</b>' was proposed."</div>
+                </div>
+            </div>
+            <div class="question-card challenge" data-q="68">
+                <div class="question-number">🔥 Challenge Question 68</div>
+                <div class="question-text">🔥 CHALLENGE: A research team needs an up-sampling method that improves its performance during model training. Which method should they choose?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Bed of Nails because it is the fastest traditional method available</div>
+                    <div class="option" data-ans="1">Nearest Neighbor because it produces smooth output images always</div>
+                    <div class="option" data-ans="2">Max Un-pooling because it remembers exact pixel positions well</div>
+                    <div class="option" data-ans="3">Transpose Convolution because it has learnable filter weights that update</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"All the previous <b>up-sampling</b> methods don't have <b>learnable parameters</b>, so they will not improve during the <b>training</b>... Therefore, a <b>learnable</b> method called '<b>transpose convolution</b>' was proposed."</div>
+                </div>
+            </div>
+            <div class="question-card challenge" data-q="69">
+                <div class="question-number">🔥 Challenge Question 69</div>
+                <div class="question-text">🔥 CHALLENGE: A medical imaging system using standard Encoder-Decoder produces blurry tumor boundaries. What architectural addition would most likely solve this?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">More pooling layers in the encoder to further reduce computational cost</div>
+                    <div class="option" data-ans="1">Bed of Nails up-sampling to increase the processing speed significantly</div>
+                    <div class="option" data-ans="2">Removing the decoder completely and using only the encoder output</div>
+                    <div class="option" data-ans="3">Skip connections to transfer fine spatial details to the decoder path</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote">"the resulted image '<b>segmentation map</b>' is <b>pixelated</b>... <b>U-net</b> is considered as a version of <b>encoder-decoder</b>... improved by adding... <b>skip connections</b>... allowing the <b>decoder</b> to directly access <b>fine spatial details</b> from the <b>encoder</b>."</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 32-35: Dataset Annotation -->
+        <div class="slide-section">
+            <div class="slide-header">
+                <span class="slide-number">SLIDE 32-35</span>
+                <span class="slide-title">Dataset Annotation for Segmentation</span>
+            </div>
+            <div class="question-card" data-q="70">
+                <div class="question-number">Question 70</div>
+                <div class="question-text">Image annotation is defined as the process of:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Removing objects completely from the images</div>
+                    <div class="option" data-ans="1">Converting images to binary format for storage</div>
+                    <div class="option" data-ans="2">Detecting objects in real-time video streams</div>
+                    <div class="option" data-ans="3">Labeling regions or objects for AI model training</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 33: "<b>Image annotation</b> is the process of labeling specific regions or objects in an image to be used for <b>training AI models</b>."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="71">
+                <div class="question-number">Question 71</div>
+                <div class="question-text">The model compares its prediction against:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">The raw input image pixels only</div>
+                    <div class="option" data-ans="1">Other AI models for comparison</div>
+                    <div class="option" data-ans="2">Binary masks as the sole reference</div>
+                    <div class="option" data-ans="3">Ground truth annotations provided by humans</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 33: "The model compare its prediction with these '<b>ground truth</b>' annotations to learn patterns and relationships between the input images and their corresponding labels."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="72">
+                <div class="question-number">Question 72</div>
+                <div class="question-text">For object detection the annotation type is:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Polygon outlines tracing each object shape</div>
+                    <div class="option" data-ans="1">Pixel-level masks for every single pixel</div>
+                    <div class="option" data-ans="2">Key points marking specific body joints</div>
+                    <div class="option" data-ans="3">Bounding boxes drawn around each object</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 33: "<b>Object detection</b>: draw and label <b>bounding boxes</b> around the object." Yellow rectangular boxes around plant, pot, laptop, etc.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="73">
+                <div class="question-number">Question 73</div>
+                <div class="question-text">For segmentation the annotation type is:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Bounding boxes around the object region</div>
+                    <div class="option" data-ans="1">Class labels without any spatial information</div>
+                    <div class="option" data-ans="2">Text descriptions of the scene content</div>
+                    <div class="option" data-ans="3">Polygon outlines tracing the exact object shape</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 33: "<b>Segmentation</b>: draw and label <b>polygon</b> around the object." Blue cup with white <b>polygon</b> outline of many connected dots.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="74">
+                <div class="question-number">Question 74</div>
+                <div class="question-text">SAM Segment Anything Model is classified as:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">A manual annotation tool requiring hand drawing</div>
+                    <div class="option" data-ans="1">A semi-automatic tool needing human assistance</div>
+                    <div class="option" data-ans="2">A type of segmentation network architecture</div>
+                    <div class="option" data-ans="3">A fully automatic tool developed by Meta AI</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 35: "<b>SAM</b> (<b>Segment Anything Model</b>): is an <b>AI model</b> developed by Meta <b>AI</b>... It can generate high-quality <b>segmentation masks</b> with minimal user input." Listed under "<b>Fully Automatic</b> Tools."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="75">
+                <div class="question-number">Question 75</div>
+                <div class="question-text">Which of the following is a manual annotation tool?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">CVAT using AI-assisted annotation</div>
+                    <div class="option" data-ans="1">SAM generating masks automatically</div>
+                    <div class="option" data-ans="2">SuperAnnotate with automatic mask generation</div>
+                    <div class="option" data-ans="3">LabelMe requiring hand-drawn polygons</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 35 under "<b>Manual Annotation</b> Tools": "<b>LabelMe</b>: Draw <b>polygons</b> and create masks manually." Explicitly manual — user draws every <b>polygon</b> by hand.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="76">
+                <div class="question-number">Question 76</div>
+                <div class="question-text">CVAT is classified as which annotation tool type?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Manual tool requiring full hand drawing</div>
+                    <div class="option" data-ans="1">Fully automatic with no human input</div>
+                    <div class="option" data-ans="2">Not an annotation tool at all</div>
+                    <div class="option" data-ans="3">Semi-automatic with AI-assisted labeling</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 35 under "<b>Semi-Automatic</b> Tools": "<b>CVAT</b>: Supports <b>AI-assisted</b> annotation using <b>pre-trained models</b>." Combines human labeling with <b>AI</b> assistance.</div>
+                </div>
+            </div>
+            <div class="section-divider">🔥 CHALLENGE QUESTIONS — Test Your Deep Understanding!</div>
+            <div class="question-card challenge" data-q="77">
+                <div class="question-number">🔥 Challenge Question 77</div>
+                <div class="question-text">🔥 CHALLENGE: Team needs to annotate 10,000 medical images for tumor segmentation. Budget is limited. Best workflow?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Use LabelMe manually for all 10,000 images</div>
+                    <div class="option" data-ans="1">Use CVAT without any pre-trained model help</div>
+                    <div class="option" data-ans="2">Skip annotation and train without ground truth</div>
+                    <div class="option" data-ans="3">Use SAM for automatic masks then manually refine</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 35: <b>SAM</b> is a "<b>Fully Automatic Tool</b>" that "can generate high-quality <b>segmentation masks</b> with minimal user input." For 10,000 images, fully manual is impractical. <b>SAM</b> for automatic generation + manual refinement = best workflow.</div>
+                </div>
+            </div>
+            <div class="question-card challenge" data-q="78">
+                <div class="question-number">🔥 Challenge Question 78</div>
+                <div class="question-text">🔥 CHALLENGE: Student draws polygons for a detection project instead of boxes. What problem occurs?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Model achieves higher accuracy with more precise data</div>
+                    <div class="option" data-ans="1">Model automatically converts polygons to boxes easily</div>
+                    <div class="option" data-ans="2">Model fails to train because polygons are incompatible</div>
+                    <div class="option" data-ans="3">Model learns segmentation instead of detection patterns</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 33: <b>Detection</b> uses "<b>bounding boxes</b>" while <b>Segmentation</b> uses "<b>polygon</b> around the object." Training a <b>detection</b> model with <b>polygon</b> annotations causes a task mismatch — the model learns <b>segmentation</b> instead of <b>box regression</b>.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 36-43: YOLO Model Capabilities -->
+        <div class="slide-section">
+            <div class="slide-header">
+                <span class="slide-number">SLIDE 36-43</span>
+                <span class="slide-title">YOLO Model Capabilities</span>
+            </div>
+            <div class="question-card" data-q="79">
+                <div class="question-number">Question 79</div>
+                <div class="question-text">According to the lecture YOLO can perform how many tasks?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Four main tasks without the advanced ones</div>
+                    <div class="option" data-ans="1">Five main tasks with one hidden capability</div>
+                    <div class="option" data-ans="2">Seven main tasks including all sub-features</div>
+                    <div class="option" data-ans="3">Six main tasks shown in the capability panels</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slides</b> 37-43: <b>six capabilities</b> in a row: <b>Detect</b>, <b>Segment</b>, <b>Classify</b>, <b>Pose</b>, <b>OBB</b>, <b>Track</b>. Each has its own panel.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="80">
+                <div class="question-number">Question 80</div>
+                <div class="question-text">Which is NOT listed as a YOLO capability in the lecture?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Detect for finding objects in images</div>
+                    <div class="option" data-ans="1">Segment for pixel-level object outlines</div>
+                    <div class="option" data-ans="2">Pose for detecting body key-points</div>
+                    <div class="option" data-ans="3">Speech Recognition for audio processing</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slides</b> 37-43 list <b>six</b>: <b>Detect</b>, <b>Segment</b>, <b>Classify</b>, <b>Pose</b>, <b>OBB</b>, <b>Track</b>. <b>Speech Recognition</b> is not among them. <b>YOLO</b> is a <b>vision model</b>, not audio.</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="81">
+                <div class="question-number">Question 81</div>
+                <div class="question-text">YOLO11 uses which architecture for segmentation?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">The Basic CNN architecture directly</div>
+                    <div class="option" data-ans="1">The standard Encoder-Decoder design</div>
+                    <div class="option" data-ans="2">The ResNet architecture for this task</div>
+                    <div class="option" data-ans="3">A variant of the U-Net architecture</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 39: "<b>YOLO11</b> implements a <b>variant of the U-Net architecture</b> to perform efficient and accurate [<b>segmentation</b>]."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="82">
+                <div class="question-number">Question 82</div>
+                <div class="question-text">Object tracking in YOLO is characterized by:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Identifying location in just one single frame</div>
+                    <div class="option" data-ans="1">Working only on static non-moving images</div>
+                    <div class="option" data-ans="2">Being unable to detect any object classes</div>
+                    <div class="option" data-ans="3">Maintaining a unique ID across video frames</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 43: "not only identifies the location and class of objects within the <b>video frames</b>, But also <b>maintains a unique ID</b> for each detected object as the <b>video progresses</b>."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="83">
+                <div class="question-number">Question 83</div>
+                <div class="question-text">OBB detection enhances traditional detection by:</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Using only standard horizontal bounding boxes</div>
+                    <div class="option" data-ans="1">Removing the need for class labels entirely</div>
+                    <div class="option" data-ans="2">Being identical to pose estimation in function</div>
+                    <div class="option" data-ans="3">Adding an orientation angle for rotated objects</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 42: "<b>Oriented Bounding Box</b> (<b>OBB</b>) <b>detection</b> enhances traditional <b>object detection</b> by adding an <b>orientation angle</b> to better locate <b>rotated objects</b>."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="84">
+                <div class="question-number">Question 84</div>
+                <div class="question-text">Pose estimation in YOLO detects what exactly?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Only standard bounding boxes around people</div>
+                    <div class="option" data-ans="1">Only background regions of the scene</div>
+                    <div class="option" data-ans="2">Polygon outlines of the detected objects</div>
+                    <div class="option" data-ans="3">Key-points like human joints and facial features</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 41: "<b>Pose estimation</b> detects specific <b>key-points</b> in images or video. Such as human <b>joints</b>, <b>facial features</b>, or other significant points of interest."</div>
+                </div>
+            </div>
+            <div class="question-card" data-q="85">
+                <div class="question-number">Question 85</div>
+                <div class="question-text">Classification in YOLO involves what task?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Drawing bounding boxes around all objects</div>
+                    <div class="option" data-ans="1">Tracking objects across multiple frames</div>
+                    <div class="option" data-ans="2">Segmenting every individual pixel precisely</div>
+                    <div class="option" data-ans="3">Categorizing whole images based on content</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 40: "<b>Classification</b> involves categorizing entire images into classes based on their content." Three class labels (<b>PERSON</b>, <b>HELMET</b>, <b>SAFETY VEST</b>) assigned to whole image.</div>
+                </div>
+            </div>
+            <div class="section-divider">🔥 CHALLENGE QUESTIONS — Test Your Deep Understanding!</div>
+            <div class="question-card challenge" data-q="86">
+                <div class="question-number">🔥 Challenge Question 86</div>
+                <div class="question-text">🔥 CHALLENGE: Warehouse robot needs to detect boxes check rotation track movement and verify safety helmets. Which YOLO capabilities?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">Segment Pose OBB and Track for all tasks</div>
+                    <div class="option" data-ans="1">Detect only because other tasks derive from it</div>
+                    <div class="option" data-ans="2">Classify Segment and Pose because OBB is fake</div>
+                    <div class="option" data-ans="3">Detect OBB Track and Classify for all tasks</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slides</b> 37-43: <b>Detect</b> = find boxes (<b>Slide</b> 37), <b>OBB</b> = rotated boxes (<b>Slide</b> 42), <b>Track</b> = follow across frames (<b>Slide</b> 43), <b>Classify</b> = check helmet (<b>Slide</b> 40). Each maps to a specific <b>YOLO</b> capability.</div>
+                </div>
+            </div>
+            <div class="question-card challenge" data-q="87">
+                <div class="question-number">🔥 Challenge Question 87</div>
+                <div class="question-text">🔥 CHALLENGE: Researcher reads YOLO11 uses U-Net and U-Net is a version of Encoder-Decoder. What is the relationship?</div>
+                <div class="options">
+                    <div class="option" data-ans="0">YOLO11 replaces U-Net with a brand new architecture</div>
+                    <div class="option" data-ans="1">U-Net and Encoder-Decoder compete YOLO11 chose the older one</div>
+                    <div class="option" data-ans="2">YOLO11 only uses U-Net Encoder and ignores the Decoder</div>
+                    <div class="option" data-ans="3">YOLO11 uses U-Net an Encoder-Decoder variant for segmentation</div>
+                </div>
+                <div class="explanation" data-correct="3">
+                    <strong>✅ Correct Answer</strong>
+                    <div class="lecture-quote"><b>Slide</b> 30: "<b>U-net</b> is considered as a version of <b>encoder-decoder</b>." <b>Slide</b> 39: "<b>YOLO11</b> implements a <b>variant of the U-Net architecture</b>." Hierarchy: <b>Encoder-Decoder</b> (general) → <b>U-Net</b> (specific with <b>skip connections</b>) → <b>YOLO11</b> <b>Segmentation</b>.</div>
+                </div>
+            </div>
+        </div>
+
+        <button class="finish-btn" onclick="showResults()">🏁 Finish Quiz & Show Results</button>
+    </div>
+    <div class="result-modal" id="resultModal">
+        <div class="result-content">
+            <h2>🎉 Quiz Completed!</h2>
+            <div class="final-score" id="finalScore">0/0</div>
+            <div class="message" id="resultMessage">Great effort!</div>
+            <button class="restart-btn" onclick="restartQuiz()">Restart Quiz</button>
+        </div>
+    </div>
+    <script>
+        // ── SHUFFLE OPTIONS ──────────────────────────────────────────────
+        // For every question card, randomise the order of the 4 options
+        // while keeping the correct-answer tracking intact.
+        document.querySelectorAll('.question-card').forEach(card => {
+            const optionsContainer = card.querySelector('.options');
+            const optionEls = Array.from(optionsContainer.querySelectorAll('.option'));
+            const correctAns = parseInt(card.querySelector('.explanation').dataset.correct);
+
+            // Build enriched array: each item carries the original ans value
+            // and the element itself
+            const items = optionEls.map(el => ({
+                el,
+                origAns: parseInt(el.dataset.ans)
+            }));
+
+            // Fisher-Yates shuffle
+            for (let i = items.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [items[i], items[j]] = [items[j], items[i]];
+            }
+
+            // Re-assign data-ans 0-3 to shuffled positions
+            // and remember which new position holds the correct answer
+            let newCorrectAns = -1;
+            items.forEach((item, newIdx) => {
+                item.el.dataset.ans = newIdx;
+                if (item.origAns === correctAns) newCorrectAns = newIdx;
+            });
+
+            // Update data-correct on the explanation to match new position
+            card.querySelector('.explanation').dataset.correct = newCorrectAns;
+
+            // Re-append in shuffled order (removes then re-inserts)
+            items.forEach(item => optionsContainer.appendChild(item.el));
+        });
+
+        // ── QUIZ LOGIC ───────────────────────────────────────────────────
+        let totalQuestions = 0;
+        let answeredQuestions = 0;
+        let correctAnswers = 0;
+        document.querySelectorAll('.question-card').forEach(card => {
+            totalQuestions++;
+            const correctAns = parseInt(card.querySelector('.explanation').dataset.correct);
+            const options = card.querySelectorAll('.option');
+            options.forEach(opt => {
+                opt.addEventListener('click', function() {
+                    if (card.classList.contains('answered')) return;
+                    card.classList.add('answered');
+                    const selected = parseInt(this.dataset.ans);
+                    const explanation = card.querySelector('.explanation');
+                    answeredQuestions++;
+                    if (selected === correctAns) {
+                        this.classList.add('correct');
+                        explanation.classList.add('correct-exp');
+                        correctAnswers++;
+                    } else {
+                        this.classList.add('wrong');
+                        explanation.classList.add('wrong-exp');
+                        options.forEach(o => {
+                            if (parseInt(o.dataset.ans) === correctAns) o.classList.add('correct');
+                        });
+                    }
+                    explanation.style.display = 'block';
+                    options.forEach(o => o.classList.add('disabled'));
+                    updateScore();
+                    updateProgress();
+                });
+            });
+        });
+        function updateScore() {
+            document.getElementById('answered').textContent = answeredQuestions;
+            document.getElementById('correct').textContent = correctAnswers;
+            document.getElementById('total').textContent = totalQuestions;
+        }
+        function updateProgress() {
+            const pct = (answeredQuestions / totalQuestions) * 100;
+            document.getElementById('progressBar').style.width = pct + '%';
+        }
+        function showResults() {
+            const pct = Math.round((correctAnswers / totalQuestions) * 100);
+            document.getElementById('finalScore').textContent = correctAnswers + '/' + totalQuestions + ' (' + pct + '%)';
+            let msg = '';
+            if (pct >= 90) msg = '🔥 Outstanding! You mastered the lecture!';
+            else if (pct >= 75) msg = '👏 Great job! You have a strong understanding!';
+            else if (pct >= 60) msg = '👍 Good effort! Review the tricky parts and try again!';
+            else msg = '💪 Keep practicing! Re-watch the lecture and come back stronger!';
+            document.getElementById('resultMessage').textContent = msg;
+            document.getElementById('resultModal').style.display = 'flex';
+        }
+        function restartQuiz() {
+            location.reload();
+        }
+        updateScore();
+    </script>
+</body>
+</html>
